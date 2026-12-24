@@ -95,7 +95,7 @@ jobs:
           cargo set-version --workspace ${{ steps.get_version.outputs.version-without-v }}
           sd '^version = "[^"]*"' 'version = "${{ steps.get_version.outputs.version-without-v }}"' extension.toml
 
-      - name: Install Zig and cargo-zigbuild
+      - name: Install Zig
         if: matrix.zigbuild
         uses: mlugg/setup-zig@v2
         with:
