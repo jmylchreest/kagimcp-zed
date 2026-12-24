@@ -39,18 +39,20 @@ jobs:
             platform: windows-gnu
             archiveformat: zip
             buildsuffix: ".exe"
-          - os: macos-latest
+          - os: ubuntu-latest
             target: x86_64-apple-darwin
             arch: x86_64
             platform: darwin
             archiveformat: tgz
             buildsuffix: ""
-          - os: macos-latest
+            zigbuild: true
+          - os: ubuntu-latest
             target: aarch64-apple-darwin
             arch: arm64
             platform: darwin
             archiveformat: tgz
             buildsuffix: ""
+            zigbuild: true
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             arch: x86_64
@@ -93,6 +95,18 @@ jobs:
           cargo set-version --workspace ${{ steps.get_version.outputs.version-without-v }}
           sd '^version = "[^"]*"' 'version = "${{ steps.get_version.outputs.version-without-v }}"' extension.toml
 
+      - name: Install Zig and cargo-zigbuild
+        if: matrix.zigbuild
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.14.0
+
+      - name: Install cargo-zigbuild
+        if: matrix.zigbuild
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-zigbuild
+
       - name: cargo test
         if: |
           (startsWith(matrix.platform, 'linux') && startsWith(matrix.os, 'ubuntu')) ||
@@ -101,7 +115,12 @@ jobs:
         run: cargo test --release --workspace --target ${{ matrix.target }}
 
       - name: cargo build
-        run: cargo build --release --workspace --target ${{ matrix.target }}
+        run: |
+          if [ "${{ matrix.zigbuild }}" = "true" ]; then
+            cargo zigbuild --release --workspace --target ${{ matrix.target }}
+          else
+            cargo build --release --workspace --target ${{ matrix.target }}
+          fi
 
       - name: Compress Binary
         if: startsWith(matrix.os , 'ubuntu') || startsWith(matrix.os , 'macos')
